@@ -1,0 +1,126 @@
+import { AbstractControl, FormArray, FormGroup, ValidationErrors } from "@angular/forms";
+
+async function sleep(){
+  return new Promise( resolve=>{
+    setTimeout(()=>{
+      resolve(true)
+    }, 2500)
+  } )
+}
+
+export class FormUtils{
+
+
+  // Expresiones regulares
+  static namePattern = '([a-zA-Z]+) ([a-zA-Z]+)';
+  static emailPattern = '^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,4}$';
+  static notOnlySpacesPattern = '^[a-zA-Z0-9]+$';
+
+  static getTextErrors( errors:ValidationErrors ){
+
+    for( const key of Object.keys(errors) ){
+      switch(key){
+        case 'required':
+          return 'Este campo es obligatorio.';
+
+        case 'minlength':
+          return `Mínimo de ${ errors['minlength'].requiredLength } caracteres.`
+
+        case 'min':
+          return `Valor mínimo de ${ errors['min'].min } caracteres.`;
+
+        case 'email':
+          return `El valor del email es incorrecto`;
+
+          case 'emailTaken':
+            return `El correo electrónico ya está siendo usado por otro usuario`;
+
+        case 'pattern':
+          if( errors['pattern'].requiredPattern === FormUtils.emailPattern ){
+            return `El correo electrónico no es válido.`;
+          }
+        return 'Error de patrón contra expresión regular';
+
+        case 'noStrider':
+          return `El username Strider está reservado. `
+
+        default:
+            return `Error de validación no controlado ${key}.`;
+
+      }
+    }
+
+    return null;
+  }
+
+  static isValidField(  form: FormGroup, fieldName: string ): boolean | null {
+    return (
+      !!form.controls[fieldName].errors &&
+      form.controls[fieldName].touched
+    );
+  }
+
+  static getFieldError( form: FormGroup, fieldName: string ): string | null{
+
+    if( !form.controls[fieldName] ){
+      return null;
+    }
+    const errors = form.controls[fieldName].errors ?? {};
+    return FormUtils.getTextErrors(errors);
+
+  }
+
+  static isValidFieldArray( formArray: FormArray, index: number ){
+    return(
+      formArray.controls[index].errors &&
+      formArray.controls[index].touched
+    )
+  }
+
+  static getFieldErrorArray( formArray: FormArray, index: number  ) {
+    if( formArray.controls.length==0 ){
+      return null;
+    }
+    const errors = formArray.controls[index].errors ?? {};
+    return FormUtils.getTextErrors(errors);
+  }
+
+  static isFieldOneIqualFieldTwo( field1: string, field2: string ){
+
+    return ( formGroup:AbstractControl )=> {
+      const field1Value = formGroup.get(field1)?.value;
+      const field2Value = formGroup.get(field2)?.value;
+      return field1Value === field2Value ? null : {passwordsNotEqual: true };
+    }
+  }
+
+  static async checkingServerResponse(
+    control: AbstractControl
+  ): Promise<ValidationErrors | null> {
+
+
+    await sleep(); // 2.5 segundos
+
+    const formValue = control.value;
+
+    if( formValue === 'hola@mundo.com' ){
+      return {
+        emailTaken: true,
+      }
+    }
+
+    return  null;
+
+  }
+
+
+  static notStrider( control: AbstractControl ): ValidationErrors | null {
+
+    const fieldValue = control.value;
+    return fieldValue === 'strider' ? { noStrider: true } : null;
+
+
+
+  }
+
+}
